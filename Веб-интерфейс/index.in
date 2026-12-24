@@ -1,0 +1,52 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>SimVitro · Лабораторная линия</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f8;color:#142a40;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1310px;margin:auto;padding:22px 4%}header,.row,.tools,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dfe7ef;padding:15px 5%}strong{font-size:22px;letter-spacing:-.7px}strong i{background:#087e78;color:white;border-radius:10px;padding:4px 9px;margin-right:9px;font-style:normal}small,footer,p{color:#5d7186;font-size:13px;line-height:1.55}h1{font-size:27px;letter-spacing:-.8px;margin:0 0 4px}select,button{font:inherit;border:1px solid #dae3ec;border-radius:10px;background:white;color:inherit;padding:10px 13px;cursor:pointer;max-width:100%}button:hover,select:hover{border-color:#12998c}#play{background:#057d73;color:white;min-width:110px;border:0}section,aside,.stats{background:white;border:1px solid #dce5ec;border-radius:17px;overflow:hidden}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0}.stats div{padding:15px 22px;border-right:1px solid #e6edf2}.stats b{display:block;font-size:26px;margin-top:3px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:16px}.screen{background:radial-gradient(#294358 1px,transparent 1px) 0 0/19px 19px,#102336;color:white}.screen .row{padding:17px 20px 0}.screen small{color:#a7c2d5}svg{display:block;width:100%;max-height:480px}svg text{text-anchor:middle;fill:white;font-weight:600}.tools{padding:15px;flex-wrap:nowrap}input{min-width:50px;flex:1;accent-color:#078e81}aside{padding:19px}h3{margin:0 0 12px;font-size:17px}.box{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #edf1f4}.lamp{display:inline-block;width:11px;height:11px;border-radius:4px;margin-left:4px}.legend{display:flex;gap:12px;font-size:12px;flex-wrap:wrap;color:#607588;margin:12px 0 18px}.legend i{margin:0 4px 0 0}#detail{padding:14px;background:#eff7f7;border-radius:12px;min-height:110px;line-height:1.6}footer{margin-top:16px}#route{color:#057d73;font-size:19px;margin:4px 0}.dot{cursor:pointer}.dot:hover{stroke:white;stroke-width:4}#clock{font:600 16px monospace;color:#74e9d1}@media(max-width:930px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.tools{gap:6px;padding:9px}.tools button,.tools select{min-width:auto!important;padding:9px}main{padding:14px 3%}.stats div{padding:12px}header small{display:none}}
+</style>
+<header><strong><i>✚</i>SimVitro</strong></header>
+<main><div class=row><div><h1>Лабораторная линия</h1><small>Запись работы модели C++ · 20 минут после 7 суток разогрева</small></div>
+<select id=mode aria-label="Сценарий"><option>Две линии · 50 % потока на линию</option><option>Одна линия · полный поток</option><option>Одна линия · 48 держателей</option></select></div>
+<div class=stats id=stats></div>
+<div class=layout><section><div class=screen><div class=row><b>Кольцевой конвейер</b><span id=clock></span></div>
+<svg viewBox="0 0 780 445" id=map><ellipse cx="390" cy="219" rx="242" ry="129" stroke="#38526a" stroke-width="26" fill="#102336"/><ellipse cx="390" cy="219" rx="242" ry="129" stroke="#223b51" stroke-width="21" fill="none"/>
+<g id=stations></g><g id=dots></g>
+<text x="390" y="185" style="fill:#7be7d4;font-size:15px">↶　ПРОТИВ ЧАСОВОЙ</text>
+<text id=total x="390" y="228" style="font-size:28px"></text><text x="390" y="256" style="fill:#aec6da;font-size:14px">20 м　 /　 48 мест　 /　 оборот 80 с</text>
+<text x="390" y="428" style="fill:#a6c1d6;font-size:13px">● Бирюзовый — проба　　● Белый — пустой держатель　　● Жёлтый — выбранная проба</text></svg></div>
+<div class=tools><button id=play>Ⅱ Пауза</button><button id=reset title="В начало">↺</button><input id=slider type=range aria-label="Время" min=0 max=3599 value=0><select id=speed aria-label="Скорость"><option>1×</option><option>5×</option><option selected>10×</option><option>30×</option><option>60×</option></select></div></section>
+<aside><h3>Состояние оборудования</h3><div class=row><small>Узел</small><small>Очередь · Приборы</small></div><div id=boxes></div><div class=legend><span><i class=lamp style="background:#17b59b"></i>Занят</span><span><i class=lamp style="background:#c9d6e2"></i>Свободен</span><span><i class=lamp style="background:#f29f37"></i>Очистка</span></div>
+<h3>Маршрут пробы</h3><div id=detail></div></aside></div>
+<footer><span id=desc></span><span>Показатели рассчитаны по выгрузкам с 12:00</span></footer>
+<p>Выберите пробу на кольце, чтобы увидеть её маршрут. Если очередь бокса заполнена, держатель продолжает движение до следующего прохода. После последнего анализа проба возвращается к загрузчику для выгрузки.</p></main>
+<script>
+const $=id=>document.getElementById(id),colors=['#c9d6e2','#17b59b','#f29f37'];
+let data,t=0,run=true,chosen=-1,old=-1,last=0;
+function point(u,scale=1){let a=1.57-u*Math.PI*2;return [390+242*scale*Math.cos(a),219+129*scale*Math.sin(a)]}
+const coords=[[390,389],[674,311],[643,105],[331,48],[99,156],[158,355]];
+function render(){
+let k=Math.floor(t),m=$('mode').selectedIndex,[q,n,l,avg,boxes,ring]=data[m][k],sec=Math.floor(t/3);
+if(old!==k){
+old=k;$('slider').value=k;$('clock').textContent='12:'+new Date(sec*1000).toISOString().slice(14,19);
+$('stats').innerHTML=['Ждут загрузки','Выдано проб','Дольше часа','Среднее время'].map((s,i)=>'<div><small>'+s+'</small><b>'+[q,n,l,n?avg.toFixed(1).replace('.',',')+' мин':'—'][i]+'</b></div>').join('');
+$('boxes').innerHTML=boxes.map(([a,o,...ds],i)=>'<div class=box><b>'+(i?'Бокс '+i:'Загрузчик')+'</b><span>'+a+'　'+ds.map(x=>'<i class=lamp style="background:'+colors[x]+'"></i>').join('')+'</span></div>').join('');
+$('stations').innerHTML=boxes.map(([a,o,...ds],i)=>{let [x,y]=coords[i],[u,v]=point(i*42/240);return '<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="#7394ac" stroke-width="2"/><g transform="translate('+x+' '+y+')"><rect x="-65" y="-25" width="130" height="50" rx="11" fill="#1c374d" stroke="#52758b"/><text y="-4">'+(i?'Бокс '+i:'Загрузка')+'</text><text y="14" style="font-size:12px;fill:#b5cfe0">Вход '+a+' · Выход '+o+'</text></g>'}).join('');
+$('total').textContent=ring.length+' из '+(m==2?48:12)+' на ленте';
+$('desc').textContent=(m?'Одна линия':'Показана первая из двух линий')+' · '+(m==2?'15':'11')+' тестеров · '+(m?200:100)+' проб/ч на входе';
+let r=ring.find(v=>v[2]===chosen&&chosen>=0);
+$('detail').innerHTML=r?'Проба № '+chosen+' · Держатель '+(r[1]+1)+'<div id=route>'+String(r[3]).split('').map((x,i)=>i===r[4]?'<b style="background:#087b71;color:white;padding:2px 6px;border-radius:5px">'+x+'</b>':x).join(' → ')+'</div>'+(String(r[3])[r[4]]?'Цель — бокс '+String(r[3])[r[4]]:'Цель — выгрузка')+' · Отказов '+r[5]:'Нажмите на бирюзовую точку. Воспроизведение остановится, и здесь появится порядок анализов.';
+}
+let a=Array(48).fill(null);for(let r of ring)a[r[0]]=r;
+a.forEach((r,j)=>{let [x,y]=point((j*5+t)/240),c=$('dots').children[j];c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',r?7:2.4);c.setAttribute('fill',!r?'#68849b':r[2]<0?'white':r[2]==chosen?'#ffcd68':'#48ead0');c.setAttribute('class',r&&r[2]>=0?'dot':'');c.onclick=()=>{if(r&&r[2]>=0){chosen=r[2];pause();old=-1;render()}}})
+}
+function pause(){run=false;$('play').textContent='▶ Пуск'}
+function start(){if(t>=3599)t=0;run=true;$('play').textContent='Ⅱ Пауза'}
+function frame(now){if(run){t=Math.min(3599,t+Math.min(now-last,100)*.003*parseInt($('speed').value));render();if(t>=3599)pause()}last=now;requestAnimationFrame(frame)}
+async function init(){
+let bytes=Uint8Array.from(atob('DATAHERE'),x=>x.charCodeAt(0));
+data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+$('dots').innerHTML='<circle/>'.repeat(48);
+$('play').onclick=()=>run?pause():start();
+$('slider').oninput=e=>{pause();t=+e.target.value;render()};
+$('reset').onclick=$('mode').onchange=()=>{t=0;chosen=old=-1;render();start()};
+render();requestAnimationFrame(frame)}
+init().catch(e=>$('detail').textContent=e.message)
+</script></html>
